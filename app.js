@@ -3,7 +3,7 @@
    Dateiformat im Repo: {"version":1,"recs":{<schluessel>:{...,"u":<ms>}}}
    Abgleich pro Datensatz: der mit dem größeren "u" gewinnt; Löschen = {"del":true}. */
 "use strict";
-const VERSION = "27 (29.11.)";
+const VERSION = "28 (29.11.)";
 const DEF_REPO = "antonettylukas/futterbuch-_daten";
 const MEALS = [["frueh","Frühstück"],["mittag","Mittag"],["snack","Snack"],["abend","Abend"],["extra","Sonstiges"]];
 const MEALNAME = Object.fromEntries(MEALS);
@@ -156,7 +156,7 @@ function renderTag(){
     const es=entries.filter(e=>(keys.includes(e.m)?e.m:"extra")===key);
     if(key==="extra"&&!es.length&&!pm)continue;
     const s=sum(es);
-    html+=`<article class="card meal"><header><h2>${esc(label)}</h2>${pm&&pm.zeit?`<span class="zeit num">${esc(pm.zeit)}</span>`:""}${es.length?`<button class="ghost" data-delmeal="${key}" style="margin-left:auto;padding:5px 10px;font-size:13px;color:var(--warn);border-color:var(--warn)">Mahlzeit löschen</button>`:""}</header>${mealMacros(s)}`;
+    html+=`<article class="card meal"><header><h2>${esc(label)}</h2>${pm&&pm.zeit?`<span class="zeit num">${esc(pm.zeit)}</span>`:""}</header>${mealMacros(s)}`;
     if(pm&&pm.items&&pm.items.length){
       const ps=sum(pm.items);
       html+=`<div class="soll"><span class="t">Plan: ${esc(pm.name||label)} <span class="num">· ${r0(ps.kcal)} kcal · P ${r0(ps.p)} · KH ${r0(ps.kh)} · F ${r0(ps.f)}</span></span>
@@ -166,7 +166,7 @@ function renderTag(){
     if(es.length) html+=`<ul class="rows">`+es.map(e=>{const n=nut(e.lm,e.g);return `<li><button class="row" data-edit="${esc(e.id)}"><span class="n">${esc(foodName(e.lm))}</span><span class="g num">${r1(e.g)} g</span><span class="m num">${r0(n.kcal)} kcal · P ${r1(n.p)} · KH ${r1(n.kh)} · F ${r1(n.f)}${e.notiz?" · "+esc(e.notiz):""}</span></button></li>`}).join("")+`</ul>`;
     else if(!pm) html+=`<div class="leer">Noch nichts eingetragen.</div>`;
     if(key==="mittag")html+=`<button class="add" data-vortag="1" style="border-top-style:solid">↺ Abendessen von gestern übernehmen</button>`;
-    html+=`<button class="add" data-add="${key}">+ Eintragen</button></article>`;
+    html+=`<div style="display:flex;border-top:1px dashed var(--line)"><button class="add" data-add="${key}" style="border-top:0;flex:1">+ Eintragen</button>${es.length?`<button class="add" data-delmeal="${key}" style="border-top:0;width:auto;color:var(--warn);white-space:nowrap">Mahlzeit löschen</button>`:""}</div></article>`;
   }
   v.innerHTML=html;
 }
