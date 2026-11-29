@@ -3,7 +3,7 @@
    Dateiformat im Repo: {"version":1,"recs":{<schluessel>:{...,"u":<ms>}}}
    Abgleich pro Datensatz: der mit dem größeren "u" gewinnt; Löschen = {"del":true}. */
 "use strict";
-const VERSION = "26 (29.11.)";
+const VERSION = "27 (29.11.)";
 const DEF_REPO = "antonettylukas/futterbuch-_daten";
 const MEALS = [["frueh","Frühstück"],["mittag","Mittag"],["snack","Snack"],["abend","Abend"],["extra","Sonstiges"]];
 const MEALNAME = Object.fromEntries(MEALS);
@@ -156,7 +156,7 @@ function renderTag(){
     const es=entries.filter(e=>(keys.includes(e.m)?e.m:"extra")===key);
     if(key==="extra"&&!es.length&&!pm)continue;
     const s=sum(es);
-    html+=`<article class="card meal"><header><h2>${esc(label)}</h2>${pm&&pm.zeit?`<span class="zeit num">${esc(pm.zeit)}</span>`:""}</header>${mealMacros(s)}`;
+    html+=`<article class="card meal"><header><h2>${esc(label)}</h2>${pm&&pm.zeit?`<span class="zeit num">${esc(pm.zeit)}</span>`:""}${es.length?`<button class="ghost" data-delmeal="${key}" style="margin-left:auto;padding:5px 10px;font-size:13px;color:var(--warn);border-color:var(--warn)">Mahlzeit löschen</button>`:""}</header>${mealMacros(s)}`;
     if(pm&&pm.items&&pm.items.length){
       const ps=sum(pm.items);
       html+=`<div class="soll"><span class="t">Plan: ${esc(pm.name||label)} <span class="num">· ${r0(ps.kcal)} kcal · P ${r0(ps.p)} · KH ${r0(ps.kh)} · F ${r0(ps.f)}</span></span>
@@ -260,7 +260,6 @@ function amountSheet(entry,id){
     };
     const del=sh.querySelector("#del");
     if(del)del.onclick=async()=>{
-      if(!del.dataset.armed){del.dataset.armed="1";del.textContent="Wirklich löschen?";return}
       const path=P.log(S.date);const fl=await file(path);await putRec(path,id,{...fl.recs[id],del:true});closeSheet();
     };
   });
@@ -680,6 +679,10 @@ $("#v-tag").addEventListener("click",e=>{
   if(a)addFlow(a.dataset.add);
   else if(ed){const en=dayLog(S.date).find(x=>x.id===ed.dataset.edit);if(en)amountSheet(en,en.id)}
   else if(pl){pl.disabled=true;planToLog(pl.dataset.plan)}
+  else if(e.target.closest("[data-delmeal]")){const b=e.target.closest("[data-delmeal]");if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Sicher? Nochmal tippen";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Mahlzeit löschen"}},3000);return}
+    (async()=>{const key=b.dataset.delmeal,keys=MEALS.map(m=>m[0]);const path=P.log(S.date);const f=await file(path);
+      for(const e2 of dayLog(S.date))if((keys.includes(e2.m)?e2.m:"extra")===key)f.recs[e2.id]={...f.recs[e2.id],del:true,u:Date.now()};
+      f.dirty=true;await saveFile(path);render();scheduleSync(1500)})()}
   else if(e.target.closest("[data-vortag]")){const b=e.target.closest("[data-vortag]");b.disabled=true;copyDinner(b)}
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
