@@ -3,7 +3,7 @@
    Dateiformat im Repo: {"version":1,"recs":{<schluessel>:{...,"u":<ms>}}}
    Abgleich pro Datensatz: der mit dem größeren "u" gewinnt; Löschen = {"del":true}. */
 "use strict";
-const VERSION = "25 (23.11.)";
+const VERSION = "26 (29.11.)";
 const DEF_REPO = "antonettylukas/futterbuch-_daten";
 const MEALS = [["frueh","Frühstück"],["mittag","Mittag"],["snack","Snack"],["abend","Abend"],["extra","Sonstiges"]];
 const MEALNAME = Object.fromEntries(MEALS);
@@ -599,7 +599,7 @@ function renderKg(){
   const keepDate=v.querySelector("#kgd")?v.querySelector("#kgd").value:t;
   v.innerHTML=`<form class="card form" id="kgf">
       <div class="field" style="flex:1 1 140px"><label for="kgd">Datum</label><input id="kgd" type="date" value="${keepDate}"></div>
-      <div class="field" style="flex:1 1 110px"><label for="kgv">Gewicht (kg)</label><input id="kgv" inputmode="decimal" placeholder="84,5"></div>
+      <div class="field" style="flex:1 1 170px"><label for="kgv">Gewicht (kg)</label><div style="display:flex;gap:6px"><button type="button" class="ghost" data-kgd="-0.1" style="padding:10px 14px" aria-label="0,1 kg weniger">−</button><input id="kgv" inputmode="decimal" placeholder="84,5" style="text-align:center;min-width:0;flex:1"><button type="button" class="ghost" data-kgd="0.1" style="padding:10px 14px" aria-label="0,1 kg mehr">+</button></div></div>
       <button class="primary" type="submit">Speichern</button></form>
     <div class="card konto"><div class="makros" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <div class="makro"><span class="lbl">Schnitt 7 Tage</span><span class="num" style="font-size:20px">${a1?r1(a1)+" kg":"–"}</span></div>
@@ -608,6 +608,10 @@ function renderKg(){
     ${spark}
     <h3 class="sec">Messungen</h3>
     <div class="list">${ws.length?ws.slice().reverse().slice(0,60).map(w=>`<button class="row" data-w="${w.d}"><span class="n">${new Date(w.d+"T12:00:00").toLocaleDateString("de-CH",{weekday:"short",day:"numeric",month:"numeric",year:"2-digit"})}</span><span class="num">${r1(w.kg)} kg</span></button>`).join(""):'<div class="leer" style="padding:12px 14px">Noch keine Messung.</div>'}</div>`;
+  const kgv=v.querySelector("#kgv"),kgd=v.querySelector("#kgd");
+  const prefill=()=>{const d=kgd.value;const own=ws.find(w=>w.d===d);const prev=ws.filter(w=>w.d<d).pop();const w=own||prev;kgv.value=w?String(r1(w.kg)).replace(".",","):""};
+  prefill();kgd.addEventListener("change",prefill);
+  v.querySelectorAll("[data-kgd]").forEach(b=>b.onclick=()=>{const x=num(kgv.value)||(ws.length?ws[ws.length-1].kg:80);kgv.value=String((Math.round((x+Number(b.dataset.kgd))*10)/10).toFixed(1)).replace(".",",")});
   v.querySelector("#kgf").addEventListener("submit",async e=>{
     e.preventDefault();const d=v.querySelector("#kgd").value,kg=num(v.querySelector("#kgv").value);
     if(!d||!(kg>30&&kg<250))return;
