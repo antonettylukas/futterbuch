@@ -3,7 +3,7 @@
    Dateiformat im Repo: {"version":1,"recs":{<schluessel>:{...,"u":<ms>}}}
    Abgleich pro Datensatz: der mit dem größeren "u" gewinnt; Löschen = {"del":true}. */
 "use strict";
-const VERSION = "33 (06.12.)";
+const VERSION = "34 (06.12.)";
 const DEF_REPO = "antonettylukas/futterbuch-_daten";
 const MEALS = [["frueh","Frühstück"],["mittag","Mittag"],["snack","Snack"],["abend","Abend"],["extra","Sonstiges"]];
 const MEALNAME = Object.fromEntries(MEALS);
@@ -176,7 +176,11 @@ function mealMacros(s){
 }
 let CLIP=null;try{CLIP=JSON.parse(localStorage.getItem("fb-clip")||"null")}catch(e){}
 function copyMeal(key){const keys=MEALS.map(m=>m[0]);const items=dayLog(S.date).filter(e=>(keys.includes(e.m)?e.m:"extra")===key).map(e=>{const r={lm:e.lm,g:e.g};if(e.notiz)r.notiz=e.notiz;if(e.rezept)r.rezept=e.rezept;return r});
-  CLIP={items,from:S.date,m:key};try{localStorage.setItem("fb-clip",JSON.stringify(CLIP))}catch(e){}render()}
+  CLIP={items,from:S.date,m:key};try{localStorage.setItem("fb-clip",JSON.stringify(CLIP))}catch(e){}render();
+  const b=document.querySelector(`[data-copymeal="${key}"]`);if(b){b.textContent="✓ Kopiert";b.style.background="var(--accent-soft)"}
+  toast(`✓ ${items.length} ${items.length===1?"Eintrag":"Einträge"} kopiert`);try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}}
+function toast(msg){let t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","status");document.body.appendChild(t)}
+  t.textContent=msg;t.className="show";clearTimeout(t._h);t._h=setTimeout(()=>{t.className=""},2200)}
 async function pasteMeal(key){if(!CLIP)return;const path=P.log(S.date);const f=await file(path);const t=nowHM();
   CLIP.items.forEach((it,i)=>{f.recs[uid()+i]={...it,d:S.date,m:key,t,u:Date.now()}});f.dirty=true;await saveFile(path);render();scheduleSync(1500)}
 function prevDay(d){const x=new Date(d+"T12:00:00");x.setDate(x.getDate()-1);return x.toISOString().slice(0,10)}
