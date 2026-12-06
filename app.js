@@ -3,7 +3,7 @@
    Dateiformat im Repo: {"version":1,"recs":{<schluessel>:{...,"u":<ms>}}}
    Abgleich pro Datensatz: der mit dem größeren "u" gewinnt; Löschen = {"del":true}. */
 "use strict";
-const VERSION = "32 (06.12.)";
+const VERSION = "33 (06.12.)";
 const DEF_REPO = "antonettylukas/futterbuch-_daten";
 const MEALS = [["frueh","Frühstück"],["mittag","Mittag"],["snack","Snack"],["abend","Abend"],["extra","Sonstiges"]];
 const MEALNAME = Object.fromEntries(MEALS);
@@ -166,7 +166,7 @@ function renderTag(){
     if(es.length) html+=`<ul class="rows">`+es.map(e=>{const n=nut(e.lm,e.g);return `<li><button class="row" data-edit="${esc(e.id)}"><span class="n">${esc(foodName(e.lm))}</span><span class="g num">${r1(e.g)} g</span><span class="m num">${r0(n.kcal)} kcal · P ${r1(n.p)} · KH ${r1(n.kh)} · F ${r1(n.f)}${e.notiz?" · "+esc(e.notiz):""}</span></button></li>`}).join("")+`</ul>`;
     else if(!pm) html+=`<div class="leer">Noch nichts eingetragen.</div>`;
     if(key==="mittag")html+=`<button class="add" data-vortag="1" style="border-top-style:solid">↺ Abendessen von gestern übernehmen</button>`;
-    html+=`<div style="display:flex;border-top:1px dashed var(--line)"><button class="add" data-add="${key}" style="border-top:0;flex:1">+ Eintragen</button>${es.length?`<button class="add" data-copymeal="${key}" style="border-top:0;width:auto;white-space:nowrap">Kopieren</button>`:""}${CLIP?`<button class="add" data-pastemeal="${key}" style="border-top:0;width:auto;white-space:nowrap">Einfügen (${CLIP.items.length})</button>`:""}${es.length?`<button class="add" data-delmeal="${key}" style="border-top:0;width:auto;color:var(--warn);white-space:nowrap">Löschen</button>`:""}</div></article>`;
+    html+=`<div class="mfoot"><button class="add" data-add="${key}">+ Eintragen</button>${es.length?`<button class="add" data-copymeal="${key}">Kopieren</button>`:""}${CLIP?`<button class="add" data-pastemeal="${key}">Einfügen (${CLIP.items.length})</button>`:""}${es.length?`<button class="add" data-delmeal="${key}" style="color:var(--warn)">Löschen</button>`:""}</div></article>`;
   }
   v.innerHTML=html;
 }
