@@ -3,7 +3,7 @@
    Dateiformat im Repo: {"version":1,"recs":{<schluessel>:{...,"u":<ms>}}}
    Abgleich pro Datensatz: der mit dem größeren "u" gewinnt; Löschen = {"del":true}. */
 "use strict";
-const VERSION = "31 (06.12.)";
+const VERSION = "32 (06.12.)";
 const DEF_REPO = "antonettylukas/futterbuch-_daten";
 const MEALS = [["frueh","Frühstück"],["mittag","Mittag"],["snack","Snack"],["abend","Abend"],["extra","Sonstiges"]];
 const MEALNAME = Object.fromEntries(MEALS);
@@ -166,7 +166,7 @@ function renderTag(){
     if(es.length) html+=`<ul class="rows">`+es.map(e=>{const n=nut(e.lm,e.g);return `<li><button class="row" data-edit="${esc(e.id)}"><span class="n">${esc(foodName(e.lm))}</span><span class="g num">${r1(e.g)} g</span><span class="m num">${r0(n.kcal)} kcal · P ${r1(n.p)} · KH ${r1(n.kh)} · F ${r1(n.f)}${e.notiz?" · "+esc(e.notiz):""}</span></button></li>`}).join("")+`</ul>`;
     else if(!pm) html+=`<div class="leer">Noch nichts eingetragen.</div>`;
     if(key==="mittag")html+=`<button class="add" data-vortag="1" style="border-top-style:solid">↺ Abendessen von gestern übernehmen</button>`;
-    html+=`<div style="display:flex;border-top:1px dashed var(--line)"><button class="add" data-add="${key}" style="border-top:0;flex:1">+ Eintragen</button>${es.length?`<button class="add" data-delmeal="${key}" style="border-top:0;width:auto;color:var(--warn);white-space:nowrap">Mahlzeit löschen</button>`:""}</div></article>`;
+    html+=`<div style="display:flex;border-top:1px dashed var(--line)"><button class="add" data-add="${key}" style="border-top:0;flex:1">+ Eintragen</button>${es.length?`<button class="add" data-copymeal="${key}" style="border-top:0;width:auto;white-space:nowrap">Kopieren</button>`:""}${CLIP?`<button class="add" data-pastemeal="${key}" style="border-top:0;width:auto;white-space:nowrap">Einfügen (${CLIP.items.length})</button>`:""}${es.length?`<button class="add" data-delmeal="${key}" style="border-top:0;width:auto;color:var(--warn);white-space:nowrap">Löschen</button>`:""}</div></article>`;
   }
   v.innerHTML=html;
 }
@@ -174,6 +174,11 @@ function mealMacros(s){
   const pc=()=>"";
   return `<div class="mm"><span class="mk kc num">${r0(s.kcal)} kcal</span><span class="mk mp num">P ${r0(s.p)}${pc(s.p*4)}</span><span class="mk mkh num">KH ${r0(s.kh)}${pc(s.kh*4)}</span><span class="mk mf num">F ${r0(s.f)}${pc(s.f*9)}</span></div>`;
 }
+let CLIP=null;try{CLIP=JSON.parse(localStorage.getItem("fb-clip")||"null")}catch(e){}
+function copyMeal(key){const keys=MEALS.map(m=>m[0]);const items=dayLog(S.date).filter(e=>(keys.includes(e.m)?e.m:"extra")===key).map(e=>{const r={lm:e.lm,g:e.g};if(e.notiz)r.notiz=e.notiz;if(e.rezept)r.rezept=e.rezept;return r});
+  CLIP={items,from:S.date,m:key};try{localStorage.setItem("fb-clip",JSON.stringify(CLIP))}catch(e){}render()}
+async function pasteMeal(key){if(!CLIP)return;const path=P.log(S.date);const f=await file(path);const t=nowHM();
+  CLIP.items.forEach((it,i)=>{f.recs[uid()+i]={...it,d:S.date,m:key,t,u:Date.now()}});f.dirty=true;await saveFile(path);render();scheduleSync(1500)}
 function prevDay(d){const x=new Date(d+"T12:00:00");x.setDate(x.getDate()-1);return x.toISOString().slice(0,10)}
 async function copyDinner(btn){
   const y=prevDay(S.date);await file(P.log(y));
@@ -686,7 +691,9 @@ $("#v-tag").addEventListener("click",e=>{
   if(a)addFlow(a.dataset.add);
   else if(ed){const en=dayLog(S.date).find(x=>x.id===ed.dataset.edit);if(en)amountSheet(en,en.id)}
   else if(pl){pl.disabled=true;planToLog(pl.dataset.plan)}
-  else if(e.target.closest("[data-delmeal]")){const b=e.target.closest("[data-delmeal]");if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Sicher? Nochmal tippen";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Mahlzeit löschen"}},3000);return}
+  else if(e.target.closest("[data-copymeal]")){copyMeal(e.target.closest("[data-copymeal]").dataset.copymeal)}
+  else if(e.target.closest("[data-pastemeal]")){const b=e.target.closest("[data-pastemeal]");b.disabled=true;pasteMeal(b.dataset.pastemeal)}
+  else if(e.target.closest("[data-delmeal]")){const b=e.target.closest("[data-delmeal]");if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Sicher? Nochmal tippen";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Löschen"}},3000);return}
     (async()=>{const key=b.dataset.delmeal,keys=MEALS.map(m=>m[0]);const path=P.log(S.date);const f=await file(path);
       for(const e2 of dayLog(S.date))if((keys.includes(e2.m)?e2.m:"extra")===key)f.recs[e2.id]={...f.recs[e2.id],del:true,u:Date.now()};
       f.dirty=true;await saveFile(path);render();scheduleSync(1500)})()}
