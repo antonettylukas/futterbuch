@@ -3,7 +3,7 @@
    Dateiformat im Repo: {"version":1,"recs":{<schluessel>:{...,"u":<ms>}}}
    Abgleich pro Datensatz: der mit dem größeren "u" gewinnt; Löschen = {"del":true}. */
 "use strict";
-const VERSION = "30 (06.12.)";
+const VERSION = "31 (06.12.)";
 const DEF_REPO = "antonettylukas/futterbuch-_daten";
 const MEALS = [["frueh","Frühstück"],["mittag","Mittag"],["snack","Snack"],["abend","Abend"],["extra","Sonstiges"]];
 const MEALNAME = Object.fromEntries(MEALS);
@@ -238,7 +238,7 @@ function amountSheet(entry,id){
   const f=food(entry.lm);
   openSheet(`<h2>${esc(foodName(entry.lm))}</h2>
     <div class="grid2">
-      <div class="field"><label for="g">Menge (g)</label><input id="g" inputmode="decimal" value="${esc(String(entry.g).replace(".",","))}"></div>
+      <div class="field"><label for="g">Menge (g)</label><input id="g" inputmode="decimal" enterkeyhint="done" value="${esc(String(entry.g).replace(".",","))}"></div>
       <div class="field"><label for="m">Mahlzeit</label><select id="m">${MEALS.map(([k,l])=>`<option value="${k}" ${k===entry.m?"selected":""}>${l}</option>`).join("")}</select></div>
     </div>
     <div class="chips">${f&&f.portion?[1,2,3].map(n=>`<button data-g="${Math.round(f.portion*n*10)/10}">${n} Portion${n>1?"en":""} (${r0(f.portion*n)} g)</button>`).join(""):""}<button data-d="-10">−10</button><button data-d="10">+10</button><button data-d="50">+50</button><button data-d="100">+100</button></div>
@@ -248,6 +248,8 @@ function amountSheet(entry,id){
     const g=sh.querySelector("#g"),pv=sh.querySelector("#pv");
     const upd=()=>{const x=num(g.value);if(!(x>0)){pv.textContent="Bitte eine Menge in Gramm eingeben.";return}const n=nut(entry.lm,x);pv.textContent=`${r0(n.kcal)} kcal · Protein ${r1(n.p)} g · KH ${r1(n.kh)} g · Fett ${r1(n.f)} g · Ballaststoffe ${r1(n.bst)} g`};
     upd();g.addEventListener("input",upd);
+    g.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sh.querySelector("#ok").click()}});
+    if(window.visualViewport){const vv=window.visualViewport,sheet=sh.closest(".sheet")||sh;const fit=()=>{sheet.style.maxHeight=(vv.height*0.92)+"px";sheet.parentElement.style.height=vv.height+"px";sheet.parentElement.style.top=vv.offsetTop+"px"};vv.addEventListener("resize",fit);fit()}
     if(f&&!f.portion&&f.code&&!f.portionGeprueft)offByCode(f.code).then(async p=>{const sq=p&&offPortion(p);const nf={...f,portionGeprueft:true};if(sq)nf.portion=sq;await putRec(P.lm,entry.lm,nf);
       if(sq&&sh.isConnected){const c=sh.querySelector(".chips");c.insertAdjacentHTML("afterbegin",[1,2,3].map(n=>`<button data-g="${Math.round(sq*n*10)/10}">${n} Portion${n>1?"en":""} (${r0(sq*n)} g)</button>`).join(""))}}).catch(()=>{});
     if(!id){g.focus();g.select()}
