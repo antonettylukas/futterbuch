@@ -3,7 +3,7 @@
    Dateiformat im Repo: {"version":1,"recs":{<schluessel>:{...,"u":<ms>}}}
    Abgleich pro Datensatz: der mit dem größeren "u" gewinnt; Löschen = {"del":true}. */
 "use strict";
-const VERSION = "29 (29.11.)";
+const VERSION = "30 (06.12.)";
 const DEF_REPO = "antonettylukas/futterbuch-_daten";
 const MEALS = [["frueh","Frühstück"],["mittag","Mittag"],["snack","Snack"],["abend","Abend"],["extra","Sonstiges"]];
 const MEALNAME = Object.fromEntries(MEALS);
@@ -158,9 +158,9 @@ function renderTag(){
     const s=sum(es);
     html+=`<article class="card meal"><header><h2>${esc(label)}</h2>${pm&&pm.zeit?`<span class="zeit num">${esc(pm.zeit)}</span>`:""}</header>${mealMacros(s)}`;
     if(pm&&pm.items&&pm.items.length){
-      const ps=sum(pm.items);
+      const pit=planItems(pm),ps=sum(pit);
       html+=`<div class="soll"><span class="t">Plan: ${esc(pm.name||label)} <span class="num">· ${r0(ps.kcal)} kcal · P ${r0(ps.p)} · KH ${r0(ps.kh)} · F ${r0(ps.f)}</span></span>
-        <span>${pm.items.map(it=>esc(foodName(it.lm))+" "+r0(it.g)+" g").join(" · ")}</span>
+        <span>${pit.map(it=>esc(foodName(it.lm))+" "+r0(it.g)+" g").join(" · ")}</span>
         <button data-plan="${key}">${es.length?"Plan nochmals dazu":"Wie geplant eintragen"}</button></div>`;
     }
     if(es.length) html+=`<ul class="rows">`+es.map(e=>{const n=nut(e.lm,e.g);return `<li><button class="row" data-edit="${esc(e.id)}"><span class="n">${esc(foodName(e.lm))}</span><span class="g num">${r1(e.g)} g</span><span class="m num">${r0(n.kcal)} kcal · P ${r1(n.p)} · KH ${r1(n.kh)} · F ${r1(n.f)}${e.notiz?" · "+esc(e.notiz):""}</span></button></li>`}).join("")+`</ul>`;
@@ -183,11 +183,16 @@ async function copyDinner(btn){
   src.forEach((e,i)=>{const r={d:S.date,m:"mittag",lm:e.lm,g:e.g,t,vortag:true,u:Date.now()};if(e.notiz)r.notiz=e.notiz;if(e.rezept)r.rezept=e.rezept;f.recs[uid()+i]=r});
   f.dirty=true;await saveFile(path);render();scheduleSync(1500);
 }
+function planItems(pm){
+  // Gleichnamiges Rezept hat Vorrang vor dem gespeicherten Plan (Rezeptänderungen wirken sofort)
+  const n=norm(pm.name||"");const r=n&&live(recipes()).find(([,x])=>norm(x.name||"")===n);
+  return r&&r[1].zutaten&&r[1].zutaten.length?r[1].zutaten.map(z=>({lm:z.lm,g:z.g,rezept:r[0]})):pm.items;
+}
 function planToLog(key){
   const pm=(dayPlan(S.date).mahlzeiten||[]).find(m=>m.key===key);if(!pm)return;
   const t=pm.zeit||nowHM();
   (async()=>{const path=P.log(S.date);const f=await file(path);
-    for(const it of pm.items){const id=uid();f.recs[id]={d:S.date,m:key,lm:it.lm,g:it.g,t,plan:true,u:Date.now()}}
+    for(const it of planItems(pm)){const id=uid();f.recs[id]={d:S.date,m:key,lm:it.lm,g:it.g,t,plan:true,u:Date.now()};if(it.rezept)f.recs[id].rezept=it.rezept}
     f.dirty=true;await saveFile(path);render();scheduleSync(1500)})();
 }
 
